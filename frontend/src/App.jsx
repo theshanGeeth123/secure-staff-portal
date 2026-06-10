@@ -1,0 +1,38 @@
+import './App.css'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Toaster } from 'react-hot-toast'
+import Homepage from './pages/homePage.jsx'
+import AuthPage from './pages/Auth/AuthPage.jsx'
+import { AuthProvider } from './context/AuthContext.jsx'
+import Dashboard from './pages/Auth/Dashboard.jsx'
+import AdminDashboard from './pages/Auth/AdminDashboard.jsx'
+import AdminUsers from './pages/Auth/AdminUsers.jsx'
+import VerifyEmail from './pages/Auth/VerifyEmail.jsx'
+import ForgotPassword from './pages/Auth/ForgotPassword.jsx'
+import ResetPassword from './pages/Auth/ResetPassword.jsx'
+import ProfilePage from './pages/Auth/ProfilePage.jsx'
+
+function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Toaster position="top-right" />
+        <Routes>
+          <Route path="/" element={<Homepage />} />
+          <Route path="/login" element={<AuthPage initialMode="login" />} />
+          <Route path="/register" element={<AuthPage initialMode="register" />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/admin-dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}
+
+export default App
