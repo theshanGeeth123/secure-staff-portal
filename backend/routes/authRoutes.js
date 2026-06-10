@@ -3,6 +3,7 @@ import express from 'express';
 import {
   register,
   login,
+  googleLogin,
   getAllUsers,
   getUserById,
   updateUser,
@@ -11,7 +12,7 @@ import {
   verifyEmail,
   requestVerificationOTP,
   forgotPassword,
-  resetPassword
+  resetPassword,
 } from '../controllers/authController.js';
 
 import { protect, authorizeRoles } from '../middleware/authMiddleware.js';
@@ -21,6 +22,7 @@ const router = express.Router();
 // Public auth routes
 router.post('/register', register);
 router.post('/login', login);
+router.post('/google-login', googleLogin);
 
 // Email / OTP routes
 router.post('/test-email', testEmail);

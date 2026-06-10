@@ -6,6 +6,54 @@ import Employee from '../models/Employee.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import sendEmail from '../utils/sendEmail.js';
+import { OAuth2Client } from 'google-auth-library';
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+const createToken = (user) => {
+  return jwt.sign(
+    {
+      id: user._id,
+      role: user.role,
+    },
+    process.env.JWT_SECRET || 'super_secret_agri_key',
+    {
+      expiresIn: '1d',
+    }
+  );
+};
+
+const formatAuthUser = (user) => {
+  return {
+    id: user._id,
+    _id: user._id,
+    fullName: user.fullName,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    isVerified: user.isVerified,
+
+    employeeId: user.employeeId || null,
+    department: user.department || null,
+    designation: user.designation || null,
+    salary: user.salary || null,
+    joiningDate: user.joiningDate || null,
+    status: user.status || null,
+
+    adminLevel: user.adminLevel || null,
+    permissions: user.permissions || [],
+
+    location: user.location || {
+      address: '',
+      city: '',
+      district: '',
+    },
+
+    googleId: user.googleId || null,
+    authProvider: user.authProvider || 'local',
+    profilePicture: user.profilePicture || '',
+  };
+};
 
 // ===============================
 // REGISTER USER
@@ -175,38 +223,24 @@ export const login = async (req, res) => {
       });
     }
 
-    const token = jwt.sign(
-      {
-        id: user._id,
-        role: user.role
-      },
-      process.env.JWT_SECRET || 'super_secret_agri_key',
-      {
-        expiresIn: '1d'
-      }
-    );
+    // const token = jwt.sign(
+    //   {
+    //     id: user._id,
+    //     role: user.role
+    //   },
+    //   process.env.JWT_SECRET || 'super_secret_agri_key',
+    //   {
+    //     expiresIn: '1d'
+    //   }
+    // );
+
+    const token = createToken(user);
 
     res.status(200).json({
       success: true,
       message: 'Login successful',
       token,
-      user: {
-        id: user._id,
-        fullName: user.fullName,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        isVerified: user.isVerified,
-
-        employeeId: user.employeeId || null,
-        department: user.department || null,
-        designation: user.designation || null,
-        salary: user.salary || null,
-        status: user.status || null,
-
-        adminLevel: user.adminLevel || null,
-        permissions: user.permissions || []
-      }
+      user: formatAuthUser(user)
     });
   } catch (error) {
     console.error('Login error:', error);
@@ -214,6 +248,95 @@ export const login = async (req, res) => {
     res.status(500).json({
       message: 'Server error',
       error: error.message
+    });
+  }
+};
+
+// ===============================
+// GOOGLE LOGIN USER
+// ===============================
+export const googleLogin = async (req, res) => {
+  try {
+    const { credential } = req.body;
+
+    if (!credential) {
+      return res.status(400).json({
+        message: 'Google credential is required',
+      });
+    }
+
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      return res.status(500).json({
+        message: 'Google Client ID is missing in backend .env',
+      });
+    }
+
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+
+    if (!payload?.email) {
+      return res.status(400).json({
+        message: 'Google account email not found',
+      });
+    }
+
+    const normalizedEmail = payload.email.toLowerCase().trim();
+
+    let user = await User.findOne({
+      $or: [{ email: normalizedEmail }, { googleId: payload.sub }],
+    });
+
+    if (!user) {
+      user = await Employee.create({
+        fullName: payload.name || normalizedEmail.split('@')[0],
+        email: normalizedEmail,
+        googleId: payload.sub,
+        authProvider: 'google',
+        profilePicture: payload.picture || '',
+        isVerified: true,
+
+        role: 'Employee',
+        phone: '',
+
+        employeeId: `GOOGLE-${Date.now()}`,
+        department: 'General',
+        designation: 'Employee',
+        salary: 0,
+        status: 'Active',
+
+        location: {
+          address: '',
+          city: '',
+          district: '',
+        },
+      });
+    } else {
+      user.googleId = user.googleId || payload.sub;
+      user.authProvider = user.authProvider || 'google';
+      user.profilePicture = user.profilePicture || payload.picture || '';
+      user.isVerified = true;
+
+      await user.save();
+    }
+
+    const token = createToken(user);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Google login successful',
+      token,
+      user: formatAuthUser(user),
+    });
+  } catch (error) {
+    console.error('Google login error:', error);
+
+    return res.status(500).json({
+      message: 'Google login failed',
+      error: error.message,
     });
   }
 };

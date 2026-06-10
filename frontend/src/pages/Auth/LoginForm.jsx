@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { GoogleLogin } from '@react-oauth/google';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 const LoginForm = () => {
   const initialFormState = {
@@ -11,6 +14,7 @@ const LoginForm = () => {
 
   const [formValues, setFormValues] = useState(initialFormState);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const [status, setStatus] = useState({ type: '', message: '' });
   const [showPassword, setShowPassword] = useState(false);
 
@@ -32,6 +36,11 @@ const LoginForm = () => {
     },
   };
 
+  const redirectByRole = (user) => {
+    const targetRoute = user?.role === 'Admin' ? '/admin-dashboard' : '/dashboard';
+    navigate(targetRoute, { replace: true });
+  };
+
   const handleChange = (event) => {
     const { name, value } = event.target;
     setFormValues((prev) => ({ ...prev, [name]: value }));
@@ -44,7 +53,7 @@ const LoginForm = () => {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('http://localhost:3000/api/auth/login', {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -52,13 +61,11 @@ const LoginForm = () => {
         body: JSON.stringify(formValues),
       });
 
-      if (!response.ok) {
-        const errorBody = await response.json().catch(() => ({}));
-        const message = errorBody?.message || 'Login failed. Please try again.';
-        throw new Error(message);
-      }
+      const data = await response.json().catch(() => ({}));
 
-      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.message || 'Login failed. Please try again.');
+      }
 
       login(data.user, data.token);
 
@@ -69,11 +76,7 @@ const LoginForm = () => {
 
       toast.success('Login successful');
       setFormValues(initialFormState);
-
-      const targetRoute =
-        data?.user?.role === 'Admin' ? '/admin-dashboard' : '/dashboard';
-
-      navigate(targetRoute, { replace: true });
+      redirectByRole(data.user);
     } catch (error) {
       const message = error?.message || 'Login failed. Please try again.';
       setStatus({ type: 'error', message });
@@ -81,6 +84,58 @@ const LoginForm = () => {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    setStatus({ type: '', message: '' });
+    setIsGoogleSubmitting(true);
+
+    try {
+      if (!credentialResponse?.credential) {
+        throw new Error('Google credential not received');
+      }
+
+      const response = await fetch(`${API_BASE_URL}/auth/google-login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          credential: credentialResponse.credential,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data?.message || 'Google login failed');
+      }
+
+      login(data.user, data.token);
+
+      setStatus({
+        type: 'success',
+        message: 'Google login successful. Redirecting...',
+      });
+
+      toast.success('Google login successful');
+      redirectByRole(data.user);
+    } catch (error) {
+      const message = error?.message || 'Google login failed';
+      setStatus({ type: 'error', message });
+      toast.error(message);
+    } finally {
+      setIsGoogleSubmitting(false);
+    }
+  };
+
+  const handleGoogleError = () => {
+    setStatus({
+      type: 'error',
+      message: 'Google login failed. Please try again.',
+    });
+
+    toast.error('Google login failed');
   };
 
   const handleDemoFill = (profileKey) => {
@@ -100,12 +155,36 @@ const LoginForm = () => {
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600">
           Welcome Back
         </p>
+
         <h2 className="mt-2 text-2xl font-bold text-slate-900">
           Login to your account
         </h2>
+
         <p className="mt-1 text-sm text-slate-500">
           Access your Admin, Manager, or Employee dashboard.
         </p>
+      </div>
+
+      <div className="flex justify-center">
+        <div className={isGoogleSubmitting ? 'pointer-events-none opacity-60' : ''}>
+          <GoogleLogin
+            onSuccess={handleGoogleSuccess}
+            onError={handleGoogleError}
+            theme="outline"
+            size="large"
+            text="signin_with"
+            shape="pill"
+            width="320"
+          />
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <div className="h-px flex-1 bg-blue-100" />
+        <span className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
+          Or login with email
+        </span>
+        <div className="h-px flex-1 bg-blue-100" />
       </div>
 
       <div className="space-y-1">
@@ -197,7 +276,7 @@ const LoginForm = () => {
 
       <button
         type="submit"
-        disabled={isSubmitting}
+        disabled={isSubmitting || isGoogleSubmitting}
         className="mt-2 w-full rounded-xl bg-blue-600 px-4 py-4 text-base font-bold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {isSubmitting ? 'Logging in...' : 'Login'}
@@ -209,7 +288,7 @@ const LoginForm = () => {
             key={role}
             type="button"
             onClick={() => handleDemoFill(role)}
-            disabled={isSubmitting}
+            disabled={isSubmitting || isGoogleSubmitting}
             className="w-full rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-semibold text-blue-800 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 focus:ring-2 focus:ring-blue-200 focus:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
           >
             Use {role}
