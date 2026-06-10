@@ -12,6 +12,7 @@ const VerifyEmail = () => {
     email: initialEmail,
     otp: '',
   })
+
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [status, setStatus] = useState({ type: '', message: '' })
 
@@ -22,6 +23,7 @@ const VerifyEmail = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+
     setStatus({ type: '', message: '' })
     setIsSubmitting(true)
 
@@ -40,7 +42,12 @@ const VerifyEmail = () => {
       }
 
       const body = await res.json().catch(() => ({}))
-      setStatus({ type: 'success', message: body?.message || 'Email verified successfully.' })
+
+      setStatus({
+        type: 'success',
+        message: body?.message || 'Email verified successfully.',
+      })
+
       toast.success(body?.message || 'Email verified successfully')
       navigate('/dashboard', { replace: true })
     } catch (error) {
@@ -53,18 +60,33 @@ const VerifyEmail = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-10">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-sky-50 px-4 py-10">
       <NavForVerify />
-      <div className="mx-auto flex max-w-md flex-col gap-6 rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200 mt-20">
-        <div className="space-y-1 text-center">
-          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600">Verify your account</p>
-          <h1 className="text-2xl font-semibold text-slate-900">Enter the OTP we emailed you</h1>
-          <p className="text-sm text-slate-600">We sent a 6-digit code to your email. Enter it below to complete verification.</p>
+
+      <div className="mx-auto mt-20 flex max-w-md flex-col gap-6 rounded-3xl bg-white/95 p-8 shadow-xl shadow-blue-100 ring-1 ring-blue-100">
+        <div className="space-y-2 text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600">
+            Verify your account
+          </p>
+
+          <h1 className="text-2xl font-bold text-slate-900">
+            Enter the OTP we emailed you
+          </h1>
+
+          <p className="text-sm text-slate-600">
+            We sent a 6-digit code to your email. Enter it below to complete verification.
+          </p>
         </div>
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div className="space-y-1">
-            <label className="text-sm font-semibold text-slate-800" htmlFor="email">Email</label>
+            <label
+              className="text-sm font-semibold text-slate-800"
+              htmlFor="email"
+            >
+              Email
+            </label>
+
             <input
               id="email"
               name="email"
@@ -72,13 +94,19 @@ const VerifyEmail = () => {
               value={formValues.email}
               onChange={handleChange}
               required
-              className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+              className="w-full rounded-xl border border-blue-200 bg-blue-50/30 px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200"
               placeholder="you@example.com"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-sm font-semibold text-slate-800" htmlFor="otp">OTP Code</label>
+            <label
+              className="text-sm font-semibold text-slate-800"
+              htmlFor="otp"
+            >
+              OTP Code
+            </label>
+
             <input
               id="otp"
               name="otp"
@@ -86,14 +114,19 @@ const VerifyEmail = () => {
               value={formValues.otp}
               onChange={handleChange}
               required
-              className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+              maxLength="6"
+              className="w-full rounded-xl border border-blue-200 bg-blue-50/30 px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200"
               placeholder="Enter 6-digit code"
             />
           </div>
 
           {status.message && (
             <div
-              className={`rounded-lg px-4 py-3 text-sm ${status.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}
+              className={`rounded-xl px-4 py-3 text-sm font-medium ${
+                status.type === 'success'
+                  ? 'border border-blue-200 bg-blue-50 text-blue-700'
+                  : 'border border-red-200 bg-red-50 text-red-700'
+              }`}
             >
               {status.message}
             </div>
@@ -102,9 +135,17 @@ const VerifyEmail = () => {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-green-500 px-4 py-3 text-base font-bold text-white shadow-lg shadow-green-500/30 transition hover:bg-green-600 focus:ring-2 focus:ring-green-400 focus:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
+            className="w-full rounded-xl bg-blue-600 px-4 py-3 text-base font-bold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {isSubmitting ? 'Verifying...' : 'Verify Email'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            className="w-full rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-semibold text-blue-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 focus:ring-2 focus:ring-blue-200 focus:ring-offset-2"
+          >
+            Back to dashboard
           </button>
         </form>
       </div>

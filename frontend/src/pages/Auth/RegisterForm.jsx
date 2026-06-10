@@ -4,7 +4,6 @@ import { toast } from 'react-hot-toast';
 
 const RegisterForm = () => {
   const initialFormState = {
-    // Base User Fields
     fullName: '',
     email: '',
     password: '',
@@ -15,11 +14,9 @@ const RegisterForm = () => {
     city: '',
     district: '',
 
-    // Admin Specific
     adminLevel: 'Admin',
     permissions: '',
 
-    // Manager / Employee Specific
     employeeId: '',
     department: '',
     designation: '',
@@ -179,11 +176,33 @@ const RegisterForm = () => {
     number: /\d/.test(formValues.password),
   };
 
+  const inputClass =
+    'w-full rounded-xl border border-blue-200 bg-blue-50/30 px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200';
+
+  const selectClass =
+    'w-full rounded-xl border border-blue-200 bg-blue-50/30 px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-200';
+
   return (
-    <form className="flex flex-col gap-6 w-full max-w-md mx-auto" onSubmit={handleSubmit}>
-      {/* --- 1. Basic Information --- */}
+    <form
+      className="mx-auto flex w-full max-w-md flex-col gap-6 rounded-3xl bg-white/95 p-6 shadow-xl shadow-blue-100 ring-1 ring-blue-100"
+      onSubmit={handleSubmit}
+    >
+      <div className="text-center">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-600">
+          Create Access
+        </p>
+        <h2 className="mt-2 text-2xl font-bold text-slate-900">
+          Create your account
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Register Admin, Manager, or Employee users.
+        </p>
+      </div>
+
       <div className="space-y-4">
-        <h3 className="text-lg font-bold text-slate-900 pb-2">Basic Info</h3>
+        <h3 className="border-b border-blue-100 pb-2 text-lg font-bold text-slate-900">
+          Basic Info
+        </h3>
 
         <div className="space-y-1">
           <label className="text-sm font-semibold text-slate-800" htmlFor="fullName">
@@ -196,7 +215,7 @@ const RegisterForm = () => {
             value={formValues.fullName}
             onChange={handleChange}
             required
-            className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+            className={inputClass}
             placeholder="John Doe"
           />
         </div>
@@ -212,12 +231,12 @@ const RegisterForm = () => {
             value={formValues.email}
             onChange={handleChange}
             required
-            className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+            className={inputClass}
             placeholder="you@example.com"
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1">
             <label className="text-sm font-semibold text-slate-800" htmlFor="password">
               Password
@@ -231,14 +250,14 @@ const RegisterForm = () => {
                 value={formValues.password}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 pr-12 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                className={`${inputClass} pr-12`}
                 placeholder="••••••••"
               />
 
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute inset-y-0 right-3 flex items-center text-slate-500 transition hover:text-slate-700 focus:outline-none"
+                className="absolute inset-y-0 right-3 flex items-center text-blue-500 transition hover:text-blue-700 focus:outline-none"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? (
@@ -258,18 +277,18 @@ const RegisterForm = () => {
             </div>
 
             <div className="mt-2 space-y-1 text-xs text-slate-600">
-              <div className={`flex items-center gap-2 ${passwordChecks.length ? 'text-emerald-700' : 'text-slate-500'}`}>
-                <span className={`h-2 w-2 rounded-full ${passwordChecks.length ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+              <div className={`flex items-center gap-2 ${passwordChecks.length ? 'text-blue-700' : 'text-slate-500'}`}>
+                <span className={`h-2 w-2 rounded-full ${passwordChecks.length ? 'bg-blue-500' : 'bg-slate-300'}`} />
                 <span>At least 8 characters</span>
               </div>
 
-              <div className={`flex items-center gap-2 ${passwordChecks.upper ? 'text-emerald-700' : 'text-slate-500'}`}>
-                <span className={`h-2 w-2 rounded-full ${passwordChecks.upper ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+              <div className={`flex items-center gap-2 ${passwordChecks.upper ? 'text-blue-700' : 'text-slate-500'}`}>
+                <span className={`h-2 w-2 rounded-full ${passwordChecks.upper ? 'bg-blue-500' : 'bg-slate-300'}`} />
                 <span>At least one uppercase letter</span>
               </div>
 
-              <div className={`flex items-center gap-2 ${passwordChecks.number ? 'text-emerald-700' : 'text-slate-500'}`}>
-                <span className={`h-2 w-2 rounded-full ${passwordChecks.number ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+              <div className={`flex items-center gap-2 ${passwordChecks.number ? 'text-blue-700' : 'text-slate-500'}`}>
+                <span className={`h-2 w-2 rounded-full ${passwordChecks.number ? 'bg-blue-500' : 'bg-slate-300'}`} />
                 <span>At least one number</span>
               </div>
             </div>
@@ -287,7 +306,7 @@ const RegisterForm = () => {
                 value={formValues.confirmPassword}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                className={inputClass}
                 placeholder="Re-enter your password"
               />
             </div>
@@ -303,7 +322,7 @@ const RegisterForm = () => {
                 value={formValues.phone}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                className={inputClass}
                 placeholder="07X XXX XXXX"
               />
             </div>
@@ -311,9 +330,10 @@ const RegisterForm = () => {
         </div>
       </div>
 
-      {/* --- 2. Location Details --- */}
       <div className="space-y-4">
-        <h3 className="text-lg font-bold text-slate-900 pb-2">Location</h3>
+        <h3 className="border-b border-blue-100 pb-2 text-lg font-bold text-slate-900">
+          Location
+        </h3>
 
         <div className="space-y-1">
           <label className="text-sm font-semibold text-slate-800" htmlFor="address">
@@ -325,12 +345,12 @@ const RegisterForm = () => {
             type="text"
             value={formValues.address}
             onChange={handleChange}
-            className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+            className={inputClass}
             placeholder="123 Main Street"
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1">
             <label className="text-sm font-semibold text-slate-800" htmlFor="city">
               City
@@ -341,7 +361,7 @@ const RegisterForm = () => {
               type="text"
               value={formValues.city}
               onChange={handleChange}
-              className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+              className={inputClass}
               placeholder="Colombo"
             />
           </div>
@@ -356,16 +376,17 @@ const RegisterForm = () => {
               type="text"
               value={formValues.district}
               onChange={handleChange}
-              className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+              className={inputClass}
               placeholder="Colombo"
             />
           </div>
         </div>
       </div>
 
-      {/* --- 3. Role Selection & Specific Details --- */}
       <div className="space-y-4">
-        <h3 className="text-lg font-bold text-slate-900 pb-2">Account Type</h3>
+        <h3 className="border-b border-blue-100 pb-2 text-lg font-bold text-slate-900">
+          Account Type
+        </h3>
 
         <div className="space-y-1">
           <label className="text-sm font-medium text-slate-800" htmlFor="role">
@@ -378,22 +399,21 @@ const RegisterForm = () => {
               name="role"
               value={formValues.role}
               onChange={handleChange}
-              className="w-full appearance-none rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+              className={`${selectClass} appearance-none`}
             >
               <option value="Admin">Admin</option>
               <option value="Manager">Manager</option>
               <option value="Employee">Employee</option>
             </select>
 
-            <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500">
+            <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-blue-500">
               ▾
             </span>
           </div>
         </div>
 
-        {/* Dynamic Fields: Admin */}
         {formValues.role === 'Admin' && (
-          <div className="grid grid-cols-1 gap-4 animate-fade-in-up">
+          <div className="grid grid-cols-1 gap-4 rounded-2xl border border-blue-100 bg-blue-50/40 p-4 animate-fade-in-up">
             <div className="space-y-1">
               <label className="text-sm font-semibold text-slate-800" htmlFor="adminLevel">
                 Admin Level
@@ -404,7 +424,7 @@ const RegisterForm = () => {
                 value={formValues.adminLevel}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                className={selectClass}
               >
                 <option value="Admin">Admin</option>
                 <option value="SuperAdmin">SuperAdmin</option>
@@ -422,7 +442,7 @@ const RegisterForm = () => {
                 value={formValues.department}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                className={inputClass}
                 placeholder="Administration"
               />
             </div>
@@ -437,16 +457,15 @@ const RegisterForm = () => {
                 type="text"
                 value={formValues.permissions}
                 onChange={handleChange}
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                className={inputClass}
                 placeholder="users, reports, settings"
               />
             </div>
           </div>
         )}
 
-        {/* Dynamic Fields: Manager / Employee */}
         {(formValues.role === 'Manager' || formValues.role === 'Employee') && (
-          <div className="grid grid-cols-1 gap-4 animate-fade-in-up">
+          <div className="grid grid-cols-1 gap-4 rounded-2xl border border-blue-100 bg-blue-50/40 p-4 animate-fade-in-up">
             <div className="space-y-1">
               <label className="text-sm font-semibold text-slate-800" htmlFor="employeeId">
                 Employee ID
@@ -458,7 +477,7 @@ const RegisterForm = () => {
                 value={formValues.employeeId}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                className={inputClass}
                 placeholder={formValues.role === 'Manager' ? 'MNG001' : 'EMP001'}
               />
             </div>
@@ -474,7 +493,7 @@ const RegisterForm = () => {
                 value={formValues.department}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                className={inputClass}
                 placeholder="HR / Operations / Sales"
               />
             </div>
@@ -490,7 +509,7 @@ const RegisterForm = () => {
                 value={formValues.designation}
                 onChange={handleChange}
                 required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                className={inputClass}
                 placeholder={formValues.role === 'Manager' ? 'Operations Manager' : 'Sales Executive'}
               />
             </div>
@@ -505,7 +524,7 @@ const RegisterForm = () => {
                 type="number"
                 value={formValues.salary}
                 onChange={handleChange}
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                className={inputClass}
                 placeholder="50000"
               />
             </div>
@@ -520,7 +539,7 @@ const RegisterForm = () => {
                 type="date"
                 value={formValues.joiningDate}
                 onChange={handleChange}
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                className={inputClass}
               />
             </div>
 
@@ -533,7 +552,7 @@ const RegisterForm = () => {
                 name="status"
                 value={formValues.status}
                 onChange={handleChange}
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                className={selectClass}
               >
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
@@ -545,10 +564,10 @@ const RegisterForm = () => {
 
       {status.message && (
         <div
-          className={`rounded-lg px-4 py-3 text-sm ${
+          className={`rounded-xl px-4 py-3 text-sm font-medium ${
             status.type === 'success'
-              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-              : 'bg-red-50 text-red-700 border border-red-200'
+              ? 'border border-blue-200 bg-blue-50 text-blue-700'
+              : 'border border-red-200 bg-red-50 text-red-700'
           }`}
         >
           {status.message}
@@ -558,7 +577,7 @@ const RegisterForm = () => {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full mt-4 rounded-xl bg-green-500 px-4 py-4 text-base font-bold text-white shadow-lg shadow-green-500/30 transition hover:bg-green-600 focus:ring-2 focus:ring-green-400 focus:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
+        className="mt-4 w-full rounded-xl bg-blue-600 px-4 py-4 text-base font-bold text-white shadow-lg shadow-blue-500/30 transition hover:bg-blue-700 focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {isSubmitting ? 'Creating Account...' : 'Create Account'}
       </button>
@@ -567,7 +586,7 @@ const RegisterForm = () => {
         type="button"
         onClick={handleDemoFill}
         disabled={isSubmitting}
-        className="w-full rounded-xl border border-emerald-200 px-4 py-3 text-base font-semibold text-emerald-800 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 focus:ring-2 focus:ring-emerald-200 focus:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
+        className="w-full rounded-xl border border-blue-200 bg-white px-4 py-3 text-base font-semibold text-blue-800 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 focus:ring-2 focus:ring-blue-200 focus:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
       >
         Fill demo details
       </button>

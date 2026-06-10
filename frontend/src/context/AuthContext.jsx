@@ -1,57 +1,116 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
-// 1. Create the Context
-const AuthContext = createContext();
+const AuthContext = createContext(null);
 
-// 2. Create the Provider Component
+const AUTH_USER_KEY = 'authUser';
+const AUTH_TOKEN_KEY = 'authToken';
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null); // Holds { id, fullName, role }
-  const [token, setToken] = useState(null); // Holds the JWT string
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
 
-  // Rehydrate auth state on load so refreshes keep the session
   useEffect(() => {
-    const storedUser = localStorage.getItem('authUser');
-    const storedToken = localStorage.getItem('authToken');
+    const storedUser = localStorage.getItem(AUTH_USER_KEY);
+    const storedToken = localStorage.getItem(AUTH_TOKEN_KEY);
 
     if (storedUser && storedToken) {
       try {
-        setUser(JSON.parse(storedUser));
+        const parsedUser = JSON.parse(storedUser);
+
+        setUser(parsedUser);
         setToken(storedToken);
-      } catch (err) {
-        localStorage.removeItem('authUser');
-        localStorage.removeItem('authToken');
+      } catch (error) {
+        localStorage.removeItem(AUTH_USER_KEY);
+        localStorage.removeItem(AUTH_TOKEN_KEY);
       }
     }
+
     setIsAuthReady(true);
   }, []);
 
-  // Call this function when login is successful
   const login = (userData, authToken) => {
-    setUser(userData);
+    if (!userData || !authToken) return;
+
+    const safeUser = {
+      id: userData.id || userData._id || '',
+      _id: userData._id || userData.id || '',
+      fullName: userData.fullName || '',
+      email: userData.email || '',
+      phone: userData.phone || '',
+      role: userData.role || 'Employee',
+      isVerified: Boolean(userData.isVerified),
+
+      employeeId: userData.employeeId || '',
+      department: userData.department || '',
+      designation: userData.designation || '',
+      salary: userData.salary ?? '',
+      joiningDate: userData.joiningDate || '',
+      status: userData.status || 'Active',
+
+      adminLevel: userData.adminLevel || '',
+      permissions: Array.isArray(userData.permissions) ? userData.permissions : [],
+
+      location: userData.location || {
+        address: '',
+        city: '',
+        district: '',
+      },
+    };
+
+    setUser(safeUser);
     setToken(authToken);
-    localStorage.setItem('authUser', JSON.stringify(userData));
-    localStorage.setItem('authToken', authToken);
+
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify(safeUser));
+    localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+
     setIsAuthReady(true);
   };
 
-  // Call this function to clear data on logout
+  const updateUser = (updatedUserData) => {
+    setUser((prevUser) => {
+      const nextUser = {
+        ...(prevUser || {}),
+        ...(updatedUserData || {}),
+      };
+
+      localStorage.setItem(AUTH_USER_KEY, JSON.stringify(nextUser));
+      return nextUser;
+    });
+  };
+
   const logout = () => {
     setUser(null);
     setToken(null);
-    localStorage.removeItem('authUser');
-    localStorage.removeItem('authToken');
+
+    localStorage.removeItem(AUTH_USER_KEY);
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+
     setIsAuthReady(true);
   };
 
-  return (
-    <AuthContext.Provider value={{ user, token, isAuthReady, login, logout }}>
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({
+      user,
+      token,
+      isAuthReady,
+      isAuthenticated: Boolean(token && user),
+      login,
+      logout,
+      updateUser,
+    }),
+    [user, token, isAuthReady]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-// 3. Create a Custom Hook for easy access in other files
 export const useAuth = () => {
-  return useContext(AuthContext);
+  const context = useContext(AuthContext);
+
+  if (!context) {
+    throw new Error('useAuth must be used inside AuthProvider');
+  }
+
+  return context;
 };

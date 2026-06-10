@@ -397,7 +397,7 @@ export const testEmail = async (req, res) => {
 
     await sendEmail({
       email,
-      subject: 'AgriHUB-LK Test Email',
+      subject: 'AUTH Test Email',
       message: 'Hello! If you are reading this, your Nodemailer is working perfectly!'
     });
 
@@ -461,7 +461,7 @@ This code will expire in 10 minutes.`;
 
     await sendEmail({
       email: user.email,
-      subject: 'AgriHUB-LK - Your Verification Code',
+      subject: 'AUTH - Your Verification Code',
       message: emailMessage
     });
 
@@ -582,7 +582,7 @@ If you did not request this, please ignore this email.`;
 
     await sendEmail({
       email: user.email,
-      subject: 'AgriHUB-LK - Password Reset Code',
+      subject: 'AUTH - Password Reset Code',
       message: emailMessage
     });
 
