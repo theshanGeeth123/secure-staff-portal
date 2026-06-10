@@ -1,8 +1,11 @@
 import express from 'express';
+
 import {
   register,
   login,
   getAllUsers,
+  getUserById,
+  updateUser,
   deleteUser,
   testEmail,
   verifyEmail,
@@ -10,20 +13,26 @@ import {
   forgotPassword,
   resetPassword
 } from '../controllers/authController.js';
+
 import { protect, authorizeRoles } from '../middleware/authMiddleware.js';
-import upload from '../middleware/upload.js';
 
 const router = express.Router();
 
-router.post('/register', upload.single('logo'), register);
+// Public auth routes
+router.post('/register', register);
 router.post('/login', login);
+
+// Email / OTP routes
 router.post('/test-email', testEmail);
 router.post('/verify-email', verifyEmail);
 router.post('/request-otp', requestVerificationOTP);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 
+// Admin user management routes
 router.get('/users', protect, authorizeRoles('Admin'), getAllUsers);
+router.get('/users/:id', protect, authorizeRoles('Admin'), getUserById);
+router.put('/users/:id', protect, authorizeRoles('Admin'), updateUser);
 router.delete('/users/:id', protect, authorizeRoles('Admin'), deleteUser);
 
 export default router;

@@ -10,24 +10,22 @@ const RegisterForm = () => {
     password: '',
     confirmPassword: '',
     phone: '',
-    role: 'Farmer', // Match this with your Mongoose Discriminator Name
+    role: 'Employee',
     address: '',
     city: '',
     district: '',
-    
-    // Farmer Specific
-    farmSize: '',
-    mainCrops: '', // Will split by comma on submit
-    nicNumber: '',
 
-    // Distributor Specific
-    businessName: '',
-    businessRegNumber: '',
-    warehouseCapacity: '',
+    // Admin Specific
+    adminLevel: 'Admin',
+    permissions: '',
 
-    // Transporter Specific
-    companyName: '',
-    fleetSize: '',
+    // Manager / Employee Specific
+    employeeId: '',
+    department: '',
+    designation: '',
+    salary: '',
+    joiningDate: '',
+    status: 'Active',
   };
 
   const [formValues, setFormValues] = useState(initialFormState);
@@ -37,23 +35,25 @@ const RegisterForm = () => {
   const navigate = useNavigate();
 
   const demoProfile = {
-    fullName: 'Demo Farmer',
-    email: 'demo.farmer@agrihub.lk',
+    fullName: 'Demo Employee',
+    email: 'demo.employee@company.lk',
     password: 'DemoPass123!',
     confirmPassword: 'DemoPass123!',
     phone: '0712345678',
-    role: 'Farmer',
+    role: 'Employee',
     address: '123 Demo Road',
     city: 'Colombo',
     district: 'Colombo',
-    farmSize: '5',
-    mainCrops: 'Rice, Vegetables',
-    nicNumber: '199012345678',
-    businessName: '',
-    businessRegNumber: '',
-    warehouseCapacity: '',
-    companyName: '',
-    fleetSize: '',
+
+    adminLevel: 'Admin',
+    permissions: '',
+
+    employeeId: 'EMP001',
+    department: 'Operations',
+    designation: 'Operations Assistant',
+    salary: '50000',
+    joiningDate: '',
+    status: 'Active',
   };
 
   const handleChange = (event) => {
@@ -70,21 +70,20 @@ const RegisterForm = () => {
     if (formValues.password !== formValues.confirmPassword) return 'Passwords do not match.';
     if (!/^0\d{9}$/.test(formValues.phone)) return 'Phone must be 10 digits starting with 0.';
 
-    if (formValues.role === 'Farmer') {
-      if (!formValues.nicNumber.trim()) return 'NIC number is required for farmers.';
-      if (!formValues.farmSize || Number(formValues.farmSize) <= 0) return 'Farm size must be a positive number.';
+    if (!['Admin', 'Manager', 'Employee'].includes(formValues.role)) {
+      return 'Please select a valid role.';
     }
 
-    if (formValues.role === 'Distributor') {
-      if (!formValues.businessName.trim()) return 'Business name is required for distributors.';
-      if (!formValues.businessRegNumber.trim()) return 'Business reg number is required for distributors.';
-      if (formValues.warehouseCapacity && Number(formValues.warehouseCapacity) < 0) return 'Warehouse capacity cannot be negative.';
+    if (formValues.role === 'Admin') {
+      if (!formValues.adminLevel.trim()) return 'Admin level is required.';
+      if (!formValues.department.trim()) return 'Department is required for admins.';
     }
 
-    if (formValues.role === 'Transporter') {
-      if (!formValues.companyName.trim()) return 'Company name is required for transporters.';
-      if (!formValues.businessRegNumber.trim()) return 'Business reg number is required for transporters.';
-      if (formValues.fleetSize && Number(formValues.fleetSize) <= 0) return 'Fleet size must be a positive number.';
+    if (formValues.role === 'Manager' || formValues.role === 'Employee') {
+      if (!formValues.employeeId.trim()) return 'Employee ID is required.';
+      if (!formValues.department.trim()) return 'Department is required.';
+      if (!formValues.designation.trim()) return 'Designation is required.';
+      if (formValues.salary && Number(formValues.salary) < 0) return 'Salary cannot be negative.';
     }
 
     return '';
@@ -92,7 +91,9 @@ const RegisterForm = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
     const validationMessage = validateForm();
+
     if (validationMessage) {
       setStatus({ type: 'error', message: validationMessage });
       toast.error(validationMessage);
@@ -101,11 +102,10 @@ const RegisterForm = () => {
 
     setStatus({ type: '', message: '' });
     setIsSubmitting(true);
-    
-    // Transform the flat state into the nested structure your backend expects
+
     const payload = {
-      fullName: formValues.fullName,
-      email: formValues.email,
+      fullName: formValues.fullName.trim(),
+      email: formValues.email.trim().toLowerCase(),
       password: formValues.password,
       phone: formValues.phone,
       role: formValues.role,
@@ -113,24 +113,25 @@ const RegisterForm = () => {
         address: formValues.address,
         city: formValues.city,
         district: formValues.district,
-      }
+      },
     };
 
-    // Add role-specific data based on the selected role
-    if (formValues.role === 'Farmer') {
-      payload.farmSize = Number(formValues.farmSize);
-      payload.nicNumber = formValues.nicNumber;
-      payload.mainCrops = formValues.mainCrops.split(',').map(crop => crop.trim()).filter(Boolean);
+    if (formValues.role === 'Admin') {
+      payload.adminLevel = formValues.adminLevel;
+      payload.department = formValues.department;
+      payload.permissions = formValues.permissions
+        .split(',')
+        .map((permission) => permission.trim())
+        .filter(Boolean);
     }
-    else if (formValues.role === 'Distributor') {
-      payload.businessName = formValues.businessName;
-      payload.businessRegNumber = formValues.businessRegNumber;
-      payload.warehouseCapacity = Number(formValues.warehouseCapacity);
-    }
-    else if (formValues.role === 'Transporter') {
-      payload.companyName = formValues.companyName;
-      payload.businessRegNumber = formValues.businessRegNumber;
-      payload.fleetSize = Number(formValues.fleetSize);
+
+    if (formValues.role === 'Manager' || formValues.role === 'Employee') {
+      payload.employeeId = formValues.employeeId;
+      payload.department = formValues.department;
+      payload.designation = formValues.designation;
+      payload.salary = Number(formValues.salary || 0);
+      payload.joiningDate = formValues.joiningDate || undefined;
+      payload.status = formValues.status;
     }
 
     try {
@@ -149,7 +150,12 @@ const RegisterForm = () => {
       }
 
       await response.json();
-      setStatus({ type: 'success', message: 'Registration successful. Redirecting to home...' });
+
+      setStatus({
+        type: 'success',
+        message: 'Registration successful. Redirecting to home...',
+      });
+
       toast.success('Registration successful');
       setFormValues(initialFormState);
       navigate('/', { replace: true });
@@ -175,32 +181,60 @@ const RegisterForm = () => {
 
   return (
     <form className="flex flex-col gap-6 w-full max-w-md mx-auto" onSubmit={handleSubmit}>
-      
       {/* --- 1. Basic Information --- */}
       <div className="space-y-4">
         <h3 className="text-lg font-bold text-slate-900 pb-2">Basic Info</h3>
-        
+
         <div className="space-y-1">
-          <label className="text-sm font-semibold text-slate-800" htmlFor="fullName">Full name</label>
-          <input id="fullName" name="fullName" type="text" value={formValues.fullName} onChange={handleChange} required
+          <label className="text-sm font-semibold text-slate-800" htmlFor="fullName">
+            Full name
+          </label>
+          <input
+            id="fullName"
+            name="fullName"
+            type="text"
+            value={formValues.fullName}
+            onChange={handleChange}
+            required
             className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
-            placeholder="John Doe" />
+            placeholder="John Doe"
+          />
         </div>
 
         <div className="space-y-1">
-          <label className="text-sm font-semibold text-slate-800" htmlFor="email">Email</label>
-          <input id="email" name="email" type="email" value={formValues.email} onChange={handleChange} required
+          <label className="text-sm font-semibold text-slate-800" htmlFor="email">
+            Email
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            value={formValues.email}
+            onChange={handleChange}
+            required
             className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
-            placeholder="you@example.com" />
+            placeholder="you@example.com"
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="text-sm font-semibold text-slate-800" htmlFor="password">Password</label>
+            <label className="text-sm font-semibold text-slate-800" htmlFor="password">
+              Password
+            </label>
+
             <div className="relative">
-              <input id="password" name="password" type={showPassword ? 'text' : 'password'} value={formValues.password} onChange={handleChange} required
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                value={formValues.password}
+                onChange={handleChange}
+                required
                 className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 pr-12 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
-                placeholder="••••••••" />
+                placeholder="••••••••"
+              />
+
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
@@ -222,33 +256,56 @@ const RegisterForm = () => {
                 )}
               </button>
             </div>
+
             <div className="mt-2 space-y-1 text-xs text-slate-600">
               <div className={`flex items-center gap-2 ${passwordChecks.length ? 'text-emerald-700' : 'text-slate-500'}`}>
                 <span className={`h-2 w-2 rounded-full ${passwordChecks.length ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                 <span>At least 8 characters</span>
               </div>
+
               <div className={`flex items-center gap-2 ${passwordChecks.upper ? 'text-emerald-700' : 'text-slate-500'}`}>
                 <span className={`h-2 w-2 rounded-full ${passwordChecks.upper ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                 <span>At least one uppercase letter</span>
               </div>
+
               <div className={`flex items-center gap-2 ${passwordChecks.number ? 'text-emerald-700' : 'text-slate-500'}`}>
                 <span className={`h-2 w-2 rounded-full ${passwordChecks.number ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                 <span>At least one number</span>
               </div>
             </div>
           </div>
+
           <div className="space-y-3">
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-slate-800" htmlFor="confirmPassword">Confirm Password</label>
-              <input id="confirmPassword" name="confirmPassword" type={showPassword ? 'text' : 'password'} value={formValues.confirmPassword} onChange={handleChange} required
+              <label className="text-sm font-semibold text-slate-800" htmlFor="confirmPassword">
+                Confirm Password
+              </label>
+              <input
+                id="confirmPassword"
+                name="confirmPassword"
+                type={showPassword ? 'text' : 'password'}
+                value={formValues.confirmPassword}
+                onChange={handleChange}
+                required
                 className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
-                placeholder="Re-enter your password" />
+                placeholder="Re-enter your password"
+              />
             </div>
+
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-slate-800" htmlFor="phone">Phone Number</label>
-              <input id="phone" name="phone" type="tel" value={formValues.phone} onChange={handleChange} required
+              <label className="text-sm font-semibold text-slate-800" htmlFor="phone">
+                Phone Number
+              </label>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                value={formValues.phone}
+                onChange={handleChange}
+                required
                 className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
-                placeholder="07X XXX XXXX" />
+                placeholder="07X XXX XXXX"
+              />
             </div>
           </div>
         </div>
@@ -257,26 +314,51 @@ const RegisterForm = () => {
       {/* --- 2. Location Details --- */}
       <div className="space-y-4">
         <h3 className="text-lg font-bold text-slate-900 pb-2">Location</h3>
-        
+
         <div className="space-y-1">
-          <label className="text-sm font-semibold text-slate-800" htmlFor="address">Address</label>
-          <input id="address" name="address" type="text" value={formValues.address} onChange={handleChange}
+          <label className="text-sm font-semibold text-slate-800" htmlFor="address">
+            Address
+          </label>
+          <input
+            id="address"
+            name="address"
+            type="text"
+            value={formValues.address}
+            onChange={handleChange}
             className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
-            placeholder="123 Main Street" />
+            placeholder="123 Main Street"
+          />
         </div>
-        
+
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="text-sm font-semibold text-slate-800" htmlFor="city">City</label>
-            <input id="city" name="city" type="text" value={formValues.city} onChange={handleChange}
+            <label className="text-sm font-semibold text-slate-800" htmlFor="city">
+              City
+            </label>
+            <input
+              id="city"
+              name="city"
+              type="text"
+              value={formValues.city}
+              onChange={handleChange}
               className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
-              placeholder="Colombo" />
+              placeholder="Colombo"
+            />
           </div>
+
           <div className="space-y-1">
-            <label className="text-sm font-semibold text-slate-800" htmlFor="district">District</label>
-            <input id="district" name="district" type="text" value={formValues.district} onChange={handleChange}
+            <label className="text-sm font-semibold text-slate-800" htmlFor="district">
+              District
+            </label>
+            <input
+              id="district"
+              name="district"
+              type="text"
+              value={formValues.district}
+              onChange={handleChange}
               className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
-              placeholder="Colombo" />
+              placeholder="Colombo"
+            />
           </div>
         </div>
       </div>
@@ -284,79 +366,178 @@ const RegisterForm = () => {
       {/* --- 3. Role Selection & Specific Details --- */}
       <div className="space-y-4">
         <h3 className="text-lg font-bold text-slate-900 pb-2">Account Type</h3>
-        
+
         <div className="space-y-1">
-          <label className="text-sm font-medium text-slate-800" htmlFor="role">I am a...</label>
+          <label className="text-sm font-medium text-slate-800" htmlFor="role">
+            User Role
+          </label>
+
           <div className="relative">
-            <select id="role" name="role" value={formValues.role} onChange={handleChange}
-              className="w-full appearance-none rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200">
-              <option value="Farmer">Farmer</option>
-              <option value="Distributor">Distributor</option>
-              <option value="Transporter">Transporter</option>
+            <select
+              id="role"
+              name="role"
+              value={formValues.role}
+              onChange={handleChange}
+              className="w-full appearance-none rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+            >
+              <option value="Admin">Admin</option>
+              <option value="Manager">Manager</option>
+              <option value="Employee">Employee</option>
             </select>
-            <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500">▾</span>
+
+            <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-500">
+              ▾
+            </span>
           </div>
         </div>
 
-        {/* Dynamic Fields: Farmer */}
-        {formValues.role === 'Farmer' && (
+        {/* Dynamic Fields: Admin */}
+        {formValues.role === 'Admin' && (
           <div className="grid grid-cols-1 gap-4 animate-fade-in-up">
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-slate-800" htmlFor="nicNumber">NIC Number</label>
-              <input id="nicNumber" name="nicNumber" type="text" value={formValues.nicNumber} onChange={handleChange} required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" placeholder="e.g. 199012345678" />
+              <label className="text-sm font-semibold text-slate-800" htmlFor="adminLevel">
+                Admin Level
+              </label>
+              <select
+                id="adminLevel"
+                name="adminLevel"
+                value={formValues.adminLevel}
+                onChange={handleChange}
+                required
+                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+              >
+                <option value="Admin">Admin</option>
+                <option value="SuperAdmin">SuperAdmin</option>
+              </select>
             </div>
+
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-slate-800" htmlFor="farmSize">Farm Size (Acres)</label>
-              <input id="farmSize" name="farmSize" type="number" value={formValues.farmSize} onChange={handleChange} required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" placeholder="e.g. 5" />
+              <label className="text-sm font-semibold text-slate-800" htmlFor="department">
+                Department
+              </label>
+              <input
+                id="department"
+                name="department"
+                type="text"
+                value={formValues.department}
+                onChange={handleChange}
+                required
+                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                placeholder="Administration"
+              />
             </div>
+
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-slate-800" htmlFor="mainCrops">Main Crops</label>
-              <input id="mainCrops" name="mainCrops" type="text" value={formValues.mainCrops} onChange={handleChange}
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" placeholder="Rice, Vegetables (comma separated)" />
+              <label className="text-sm font-semibold text-slate-800" htmlFor="permissions">
+                Permissions
+              </label>
+              <input
+                id="permissions"
+                name="permissions"
+                type="text"
+                value={formValues.permissions}
+                onChange={handleChange}
+                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                placeholder="users, reports, settings"
+              />
             </div>
           </div>
         )}
 
-        {/* Dynamic Fields: Distributor */}
-        {formValues.role === 'Distributor' && (
+        {/* Dynamic Fields: Manager / Employee */}
+        {(formValues.role === 'Manager' || formValues.role === 'Employee') && (
           <div className="grid grid-cols-1 gap-4 animate-fade-in-up">
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-slate-800" htmlFor="businessName">Business Name</label>
-              <input id="businessName" name="businessName" type="text" value={formValues.businessName} onChange={handleChange} required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" placeholder="e.g. Fresh Foods Pvt Ltd" />
+              <label className="text-sm font-semibold text-slate-800" htmlFor="employeeId">
+                Employee ID
+              </label>
+              <input
+                id="employeeId"
+                name="employeeId"
+                type="text"
+                value={formValues.employeeId}
+                onChange={handleChange}
+                required
+                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                placeholder={formValues.role === 'Manager' ? 'MNG001' : 'EMP001'}
+              />
             </div>
-            <div className="space-y-1">
-              <label className="text-sm font-semibold text-slate-800" htmlFor="businessRegNumber">Business Reg Number</label>
-              <input id="businessRegNumber" name="businessRegNumber" type="text" value={formValues.businessRegNumber} onChange={handleChange} required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" placeholder="e.g. PV12345" />
-            </div>
-            <div className="space-y-1">
-              <label className="text-sm font-semibold text-slate-800" htmlFor="warehouseCapacity">Warehouse Capacity (Sq Ft)</label>
-              <input id="warehouseCapacity" name="warehouseCapacity" type="number" value={formValues.warehouseCapacity} onChange={handleChange}
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" placeholder="e.g. 5000" />
-            </div>
-          </div>
-        )}
 
-        {/* Dynamic Fields: Transporter */}
-        {formValues.role === 'Transporter' && (
-          <div className="grid grid-cols-1 gap-4 animate-fade-in-up">
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-slate-800" htmlFor="companyName">Company Name</label>
-              <input id="companyName" name="companyName" type="text" value={formValues.companyName} onChange={handleChange} required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" placeholder="e.g. Speedy Logistics" />
+              <label className="text-sm font-semibold text-slate-800" htmlFor="department">
+                Department
+              </label>
+              <input
+                id="department"
+                name="department"
+                type="text"
+                value={formValues.department}
+                onChange={handleChange}
+                required
+                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                placeholder="HR / Operations / Sales"
+              />
             </div>
+
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-slate-800" htmlFor="businessRegNumber">Business Reg Number</label>
-              <input id="businessRegNumber" name="businessRegNumber" type="text" value={formValues.businessRegNumber} onChange={handleChange} required
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" placeholder="e.g. PV98765" />
+              <label className="text-sm font-semibold text-slate-800" htmlFor="designation">
+                Designation
+              </label>
+              <input
+                id="designation"
+                name="designation"
+                type="text"
+                value={formValues.designation}
+                onChange={handleChange}
+                required
+                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                placeholder={formValues.role === 'Manager' ? 'Operations Manager' : 'Sales Executive'}
+              />
             </div>
+
             <div className="space-y-1">
-              <label className="text-sm font-semibold text-slate-800" htmlFor="fleetSize">Fleet Size (Vehicles)</label>
-              <input id="fleetSize" name="fleetSize" type="number" value={formValues.fleetSize} onChange={handleChange}
-                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" placeholder="e.g. 10" />
+              <label className="text-sm font-semibold text-slate-800" htmlFor="salary">
+                Salary
+              </label>
+              <input
+                id="salary"
+                name="salary"
+                type="number"
+                value={formValues.salary}
+                onChange={handleChange}
+                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                placeholder="50000"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-sm font-semibold text-slate-800" htmlFor="joiningDate">
+                Joining Date
+              </label>
+              <input
+                id="joiningDate"
+                name="joiningDate"
+                type="date"
+                value={formValues.joiningDate}
+                onChange={handleChange}
+                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-sm font-semibold text-slate-800" htmlFor="status">
+                Status
+              </label>
+              <select
+                id="status"
+                name="status"
+                value={formValues.status}
+                onChange={handleChange}
+                className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+              >
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
             </div>
           </div>
         )}
@@ -364,7 +545,11 @@ const RegisterForm = () => {
 
       {status.message && (
         <div
-          className={`rounded-lg px-4 py-3 text-sm ${status.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}
+          className={`rounded-lg px-4 py-3 text-sm ${
+            status.type === 'success'
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              : 'bg-red-50 text-red-700 border border-red-200'
+          }`}
         >
           {status.message}
         </div>
